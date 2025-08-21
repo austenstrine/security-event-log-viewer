@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Security Event Log Viewer</title>
+	<style>
+		/* Simple, clean styling */
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+			background: #f5f5f5;
+			color: #333;
+			line-height: 1.6;
+		}
+
+		.container {
+			width: 90vw;
+			max-width: 1400px;
+			margin: 0 auto;
+			padding: 20px;
+		}
+
+		.header {
+			background: white;
+			padding: 20px;
+			border-radius: 8px;
+			box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+			margin-bottom: 20px;
+			text-align: center;
+		}
+
+		.header h1 {
+			color: #2c3e50;
+			margin-bottom: 10px;
+		}
+
+		.nav-links {
+			margin-bottom: 20px;
+			text-align: center;
+		}
+
+		.nav-link {
+			display: inline-block;
+			padding: 10px 20px;
+			background: #3498db;
+			color: white;
+			text-decoration: none;
+			border-radius: 6px;
+			margin: 0 10px;
+			transition: background 0.3s ease;
+		}
+
+		.nav-link:hover {
+			background: #2980b9;
+		}
+
+		.nav-link.current {
+			background: #2c3e50;
+		}
+
+		.controls {
+			background: white;
+			padding: 20px;
+			border-radius: 8px;
+			box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+			margin-bottom: 20px;
+			display: flex;
+			gap: 15px;
+			align-items: center;
+			flex-wrap: wrap;
+		}
+
+		.controls label {
+			font-weight: 500;
+		}
+
+		.controls input,
+		.controls select {
+			padding: 8px 12px;
+			border: 1px solid #ddd;
+			border-radius: 4px;
+			font-size: 14px;
+		}
+
+		.btn {
+			background: #3498db;
+			color: white;
+			border: none;
+			padding: 10px 20px;
+			border-radius: 4px;
+			cursor: pointer;
+			font-size: 14px;
+			transition: background 0.3s;
+		}
+
+		.btn:hover {
+			background: #2980b9;
+		}
+
+		/* Controls Section */
+		.controls {
+			background: white;
+			border-radius: 8px;
+			box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+			padding: 20px;
+			margin-bottom: 20px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 20px;
+			min-height: 80px; /* Reserve space to prevent CLS */
+		}
+
+		.control-group {
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+			min-width: 140px;
+		}
+
+		.control-group label {
+			font-weight: 600;
+			font-size: 13px;
+			color: #2c3e50;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+
+		.control-group select {
+			padding: 8px 12px;
+			border: 2px solid #e9ecef;
+			border-radius: 6px;
+			font-size: 14px;
+			background: white;
+			color: #2c3e50;
+			transition: border-color 0.2s ease;
+			cursor: pointer;
+		}
+
+		.control-group select:hover {
+			border-color: #3498db;
+		}
+
+		.control-group select:focus {
+			outline: none;
+			border-color: #3498db;
+			box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+		}
+
+		/* Search Controls */
+		.search-group {
+			min-width: 220px;
+		}
+
+		.search-container {
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+		}
+
+		.search-input-row {
+			display: flex;
+			position: relative;
+		}
+
+		.search-container input[type="text"] {
+			padding: 8px 12px;
+			border: 2px solid #a0aec0;
+			border-radius: 6px 0 0 6px;
+			font-size: 14px;
+			background: white;
+			color: #2c3e50;
+			transition: border-color 0.2s ease;
+			flex: 1;
+			border-right: 1px solid #a0aec0;
+		}
+
+		.search-container input[type="text"]:hover {
+			border-color: #3498db;
+		}
+
+		.search-container input[type="text"]:focus {
+			outline: none;
+			border-color: #3498db;
+			box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+		}
+
+		.search-dropdown-btn {
+			background: #f8f9fa;
+			border: 2px solid #a0aec0;
+			border-left: none;
+			border-radius: 0 6px 6px 0;
+			padding: 8px 10px;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			display: flex;
+			align-items: center;
+			min-width: 40px;
+			justify-content: center;
+		}
+
+		.search-dropdown-btn:hover {
+			background: #e9ecef;
+			border-color: #3498db;
+		}
+
+		.search-dropdown-btn svg {
+			width: 12px;
+			height: 12px;
+		}
+
+		.search-dropdown-btn svg path {
+			stroke: #666;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			fill: none;
+		}
+
+		.search-dropdown-menu {
+			position: absolute;
+			top: 100%;
+			right: 0;
+			background: white;
+			border: 1px solid #e9ecef;
+			border-radius: 6px;
+			box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+			z-index: 1000;
+			min-width: 180px;
+			display: none;
+			max-height: 200px;
+			overflow-y: auto;
+		}
+
+		.search-dropdown-menu.show {
+			display: block;
+		}
+
+		.search-menu-item {
+			padding: 10px 14px;
+			cursor: pointer;
+			border-bottom: 1px solid #f8f9fa;
+			transition: background-color 0.2s ease;
+			font-size: 13px;
+			color: #2c3e50;
+		}
+
+		.search-menu-item:last-child {
+			border-bottom: none;
+		}
+
+		.search-menu-item:hover {
+			background: #f8f9fa;
+		}
+
+		.search-menu-item.selected {
+			background: #e3f2fd;
+			color: #1976d2;
+		}
+
+		.search-menu-item:first-child {
+			border-radius: 6px 6px 0 0;
+		}
+
+		.search-menu-item:last-child {
+			border-radius: 0 0 6px 6px;
+		}
+
+		.search-options-row {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+		}
+
+		.search-option {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			font-size: 12px;
+			color: #666;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.search-option input[type="checkbox"] {
+			margin: 0;
+			cursor: pointer;
+		}
+
+		.search-column-indicator {
+			font-size: 11px;
+			color: #7f8c8d;
+			font-style: italic;
+		}
+
+		.controls-actions {
+			margin-left: auto;
+			display: flex;
+			align-items: center;
+			gap: 15px;
+		}
+
+		/* Split Download Button */
+		.download-split-btn {
+			display: flex;
+			position: relative;
+		}
+
+		.download-btn {
+			background: linear-gradient(135deg, #3498db, #2980b9);
+			color: white;
+			border: none;
+			padding: 10px 16px;
+			border-radius: 6px 0 0 6px;
+			font-size: 14px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			box-shadow: 0 2px 4px rgba(52, 152, 219, 0.2);
+			border-right: 1px solid rgba(255,255,255,0.2);
+		}
+
+		.download-btn:hover {
+			background: linear-gradient(135deg, #2980b9, #2471a3);
+		}
+
+		.download-dropdown-btn {
+			background: linear-gradient(135deg, #3498db, #2980b9);
+			color: white;
+			border: none;
+			padding: 10px 8px;
+			border-radius: 0 6px 6px 0;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			box-shadow: 0 2px 4px rgba(52, 152, 219, 0.2);
+		}
+
+		.download-dropdown-btn:hover {
+			background: linear-gradient(135deg, #2980b9, #2471a3);
+		}
+
+		.download-split-btn:hover {
+			box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+		}
+
+		.download-dropdown-btn svg {
+			width: 12px;
+			height: 12px;
+		}
+
+		.download-dropdown-btn svg path {
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			fill: none;
+		}
+
+		/* Dropdown Menu */
+		.download-dropdown-menu {
+			position: absolute;
+			top: 100%;
+			right: 0;
+			background: white;
+			border: 1px solid #e9ecef;
+			border-radius: 6px;
+			box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+			z-index: 1000;
+			min-width: 150px;
+			display: none;
+		}
+
+		.download-dropdown-menu.show {
+			display: block;
+		}
+
+		.download-menu-item {
+			padding: 12px 16px;
+			cursor: pointer;
+			border-bottom: 1px solid #f8f9fa;
+			transition: background-color 0.2s ease;
+			font-size: 14px;
+			color: #2c3e50;
+		}
+
+		.download-menu-item:last-child {
+			border-bottom: none;
+		}
+
+		.download-menu-item:hover {
+			background: #f8f9fa;
+		}
+
+		.download-menu-item:first-child {
+			border-radius: 6px 6px 0 0;
+		}
+
+		.download-menu-item:last-child {
+			border-radius: 0 0 6px 6px;
+		}
+
+		.data-container {
+			background: white;
+			border-radius: 8px;
+			box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+			overflow: hidden;
+			width: 100%;
+			min-height: 600px; /* Reserve space to prevent CLS */
+			transition: opacity 0.3s ease;
+		}
+
+		.table-container {
+			overflow-x: auto;
+			width: 100%;
+			max-height: 70vh;
+			min-height: 500px; /* Reserve space for table content */
+		}
+
+		table {
+			width: 100%;
+			min-width: 800px;
+			border-collapse: separate;
+			border-spacing: 0;
+		}
+
+		th {
+			background: #34495e;
+			color: white;
+			padding: 12px 16px;
+			text-align: left;
+			font-weight: 500;
+			position: sticky;
+			top: 0;
+			white-space: nowrap;
+			min-width: 120px;
+			z-index: 10;
+			cursor: pointer;
+			border: 3px solid transparent;
+			transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+		}
+
+		th:hover {
+			background: #2c3e50;
+		}
+
+		td {
+			padding: 12px 16px;
+			border-bottom: 1px solid #eee;
+			vertical-align: top;
+			min-width: 120px;
+			max-width: 300px;
+			word-wrap: break-word;
+			cursor: pointer;
+			border: 3px solid transparent;
+			transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+		}
+
+		tr:hover {
+			background: #f8f9fa;
+		}
+
+		/* Row selector column */
+		.row-selector {
+			width: 60px;
+			text-align: center;
+			background: #34495e !important;
+			color: white !important;
+			border: 3px solid transparent;
+			border-right: 2px solid #2c3e50;
+			cursor: pointer;
+			transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+			font-weight: 600;
+			font-size: 0.9em;
+			position: sticky;
+			left: 0;
+			z-index: 5;
+		}
+
+		.row-selector:hover {
+			background: #2c3e50 !important;
+			color: #3498db !important;
+		}
+
+		.row-selector-header {
+			font-weight: 700;
+			color: white !important;
+			cursor: pointer;
+			z-index: 10;
+		}
+
+		.row-selector-header:hover {
+			background: #2c3e50 !important;
+			color: #ecf0f1 !important;
+		}
+
+		/* Column focus styles */
+		th.column-focused {
+			background: #1e2a38 !important;
+			color: #ecf0f1 !important;
+			border-color: #3498db !important;
+		}
+
+		td.column-focused {
+			background: #ffffff !important;
+			color: #2c3e50 !important;
+			border-color: #3498db !important;
+		}
+
+		.row-selector.column-focused {
+			background: #1e2a38 !important;
+			color: #ecf0f1 !important;
+			border-color: #3498db !important;
+			border-right: 2px solid #2c3e50;
+		}
+
+		th.column-dimmed {
+			background: #7f8c8d !important;
+			color: #ecf0f1 !important;
+			opacity: 0.6;
+		}
+
+		td.column-dimmed {
+			background: #e8e8e8 !important;
+			color: #7f8c8d !important;
+			opacity: 0.7;
+		}
+
+		.row-selector.column-dimmed {
+			background: #7f8c8d !important;
+			color: #ecf0f1 !important;
+			opacity: 0.6;
+		}
+
+		/* Cell focus styles */
+		td.cell-focused {
+			background: #ffffff !important;
+			color: #1565c0 !important;
+			border-color: #2196f3 !important;
+			position: relative;
+			z-index: 5;
+		}
+
+		td.cell-dimmed {
+			background: #f5f5f5 !important;
+			color: #7f8c8d !important;
+			opacity: 0.6;
+		}
+
+		.row-selector.cell-dimmed {
+			background: #7f8c8d !important;
+			color: #ecf0f1 !important;
+			opacity: 0.6;
+		}
+
+
+
+		/* Row focus styles */
+		tr.row-focused td {
+			background: #ffffff !important;
+			color: #2c3e50 !important;
+			border-color: #3498db !important;
+		}
+
+		tr.row-focused .row-selector {
+			background: #1e2a38 !important;
+			color: #ecf0f1 !important;
+			border-color: #3498db !important;
+			border-right: 2px solid #2c3e50;
+			font-weight: 700;
+		}
+
+		tr.row-dimmed td {
+			background: #f0f0f0 !important;
+			color: #7f8c8d !important;
+			opacity: 0.65;
+		}
+
+		tr.row-dimmed .row-selector {
+			background: #7f8c8d !important;
+			color: #ecf0f1 !important;
+			opacity: 0.6;
+		}
+
+		/* Focus indicators */
+		.focus-indicator {
+			position: fixed;
+			top: 10px;
+			right: 10px;
+			background: rgba(52, 73, 94, 0.9);
+			color: white;
+			padding: 8px 12px;
+			border-radius: 4px;
+			font-size: 12px;
+			z-index: 1000;
+			display: none;
+		}
+
+		.pagination {
+			padding: 20px;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			background: #f8f9fa;
+			border-top: 1px solid #eee;
+			min-height: 80px; /* Reserve space for pagination */
+		}
+
+		.pagination-info {
+			color: #666;
+			font-size: 14px;
+		}
+
+		.pagination-controls {
+			display: flex;
+			gap: 8px;
+			align-items: center;
+			flex-wrap: wrap;
+			min-width: 400px;
+			justify-content: center;
+		}
+
+		.page-btn {
+			background: #ecf0f1;
+			color: #2c3e50;
+			border: none;
+			padding: 8px 12px;
+			border-radius: 4px;
+			cursor: pointer;
+			font-size: 14px;
+			min-width: 36px;
+			transition: background-color 0.3s ease, color 0.3s ease;
+		}
+
+		.page-btn:hover:not(:disabled) {
+			background: #bdc3c7;
+		}
+
+		.page-btn.current {
+			background: #3498db;
+			color: white;
+		}
+
+		.page-btn:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+
+		.page-ellipsis {
+			color: #7f8c8d;
+			padding: 8px 4px;
+			font-size: 14px;
+			min-width: 24px;
+			text-align: center;
+			display: inline-block;
+		}
+
+		.loading {
+			text-align: center;
+			padding: 50px;
+			color: #666;
+			font-size: 18px;
+		}
+
+		/* Skeleton loaders for better CLS */
+		.skeleton-table {
+			width: 100%;
+			min-width: 800px;
+			border-collapse: separate;
+			border-spacing: 0;
+		}
+
+		.skeleton-row {
+			height: 50px;
+			border-bottom: 1px solid #e9ecef;
+		}
+
+		.skeleton-cell {
+			background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+			background-size: 200% 100%;
+			animation: skeleton-loading 1.5s infinite;
+			height: 20px;
+			border-radius: 4px;
+			margin: 8px;
+		}
+
+		.skeleton-header {
+			background: #f8f9fa;
+			font-weight: 600;
+		}
+
+		.skeleton-header .skeleton-cell {
+			background: linear-gradient(90deg, #e9ecef 25%, #d6d9dc 50%, #e9ecef 75%);
+			background-size: 200% 100%;
+			animation: skeleton-loading 1.5s infinite;
+			height: 16px;
+		}
+
+		@keyframes skeleton-loading {
+			0% { background-position: 200% 0; }
+			100% { background-position: -200% 0; }
+		}
+
+		.error {
+			background: #e74c3c;
+			color: white;
+			padding: 15px;
+			border-radius: 4px;
+			margin: 20px;
+			text-align: center;
+		}
+
+		/* Column visibility controls */
+		.column-controls {
+			margin: 15px 0;
+			background: #f8f9fa;
+			border-radius: 6px;
+			border: 1px solid #e9ecef;
+			min-height: 60px; /* Reserve space to prevent CLS */
+		}
+
+		.column-controls-header {
+			padding: 12px 15px;
+			background: #e9ecef;
+			border-radius: 6px 6px 0 0;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			transition: background-color 0.2s ease;
+			user-select: none;
+		}
+
+		.column-controls-header:hover {
+			background: #dee2e6;
+		}
+
+		.column-controls-header h3 {
+			margin: 0;
+			font-size: 16px;
+			color: #2c3e50;
+		}
+
+		.column-controls-toggle {
+			color: #6c757d;
+			width: 16px;
+			height: 16px;
+			display: inline-block;
+		}
+
+		.column-controls-toggle svg {
+			width: 100%;
+			height: 100%;
+		}
+
+		.column-controls-toggle svg path {
+			stroke: currentColor;
+			stroke-width: 2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			fill: none;
+		}
+
+		.column-controls-content {
+			padding: 15px;
+			display: none;
+		}
+
+		.column-controls-content.expanded {
+			display: block;
+		}
+
+		.column-toggles {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+		}
+
+		.column-toggle {
+			display: flex;
+			align-items: center;
+			gap: 5px;
+			font-size: 14px;
+			color: #2c3e50;
+			background: white;
+			padding: 5px 10px;
+			border-radius: 4px;
+			border: 1px solid #ddd;
+			cursor: pointer;
+			transition: background-color 0.2s ease;
+		}
+
+		.column-toggle:hover {
+			background: #ecf0f1;
+		}
+
+		.column-toggle input[type="checkbox"] {
+			margin: 0;
+			cursor: pointer;
+		}
+
+		/* Hidden column styles */
+		.column-hidden {
+			display: none !important;
+		}
+
+		@media (max-width: 768px) {
+			.container {
+				width: 95vw;
+				padding: 10px;
+			}
+			
+			.controls {
+				flex-direction: column;
+				align-items: stretch;
+				gap: 15px;
+				padding: 15px;
+			}
+			
+			.control-group {
+				min-width: auto;
+			}
+			
+			.control-group label {
+				font-size: 12px;
+			}
+			
+			.control-group select {
+				padding: 6px 10px;
+				font-size: 13px;
+			}
+			
+			.search-group {
+				min-width: auto;
+			}
+			
+			.search-container input[type="text"] {
+				padding: 6px 10px;
+				font-size: 13px;
+			}
+			
+			.search-dropdown-btn {
+				padding: 6px 8px;
+			}
+			
+			.search-option {
+				font-size: 11px;
+			}
+			
+			.search-column-indicator {
+				font-size: 10px;
+			}
+			
+			.search-dropdown-menu {
+				min-width: 160px;
+			}
+			
+			.nav-link {
+				display: block;
+				margin: 5px 0;
+			}
+			
+			.controls-actions {
+				margin-left: 0;
+				flex-direction: row;
+				justify-content: space-between;
+				gap: 10px;
+			}
+			
+			.download-btn {
+				padding: 8px 14px;
+				font-size: 13px;
+			}
+			
+			.download-dropdown-btn {
+				padding: 8px 6px;
+			}
+			
+			.download-dropdown-menu {
+				right: 0;
+				min-width: 140px;
+			}
+			
+			.pagination {
+				flex-direction: column;
+				gap: 15px;
+			}
+			
+			.pagination-controls {
+				justify-content: center;
+				gap: 4px;
+				min-width: 280px;
+			}
+			
+			.column-controls {
+				margin: 10px 0;
+			}
+			
+			.column-controls-header {
+				padding: 10px 12px;
+			}
+			
+			.column-controls-header h3 {
+				font-size: 14px;
+			}
+			
+			.column-controls-content {
+				padding: 10px;
+			}
+			
+			.column-toggles {
+				gap: 5px;
+			}
+			
+			.column-toggle {
+				font-size: 12px;
+				padding: 3px 6px;
+			}
+			
+			.page-btn {
+				padding: 6px 8px;
+				font-size: 12px;
+				min-width: 28px;
+			}
+			
+			.table-container {
+				max-height: 60vh;
+			}
+			
+			th, td {
+				min-width: 100px;
+				padding: 8px 12px;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="container">
+		<!-- Header -->
+		<div class="header">
+			<h1>Security Event Log Viewer</h1>
+		</div>
+
+		<!-- Navigation -->
+		<div class="nav-links">
+			<a href="/public/" class="nav-link current">Data Viewer</a>
+			<a href="/public/analytics.html" class="nav-link">Analytics</a>
+		</div>
+
+		<!-- Controls -->
+		<div class="controls">
+			<div class="control-group">
+				<label for="pageSize">Page Size</label>
+				<select id="pageSize">
+					<option value="10">10 rows</option>
+					<option value="20" selected>20 rows</option>
+					<option value="50">50 rows</option>
+					<option value="100">100 rows</option>
+				</select>
+			</div>
+
+			<div class="control-group">
+				<label for="sortField">Sort By</label>
+				<select id="sortField">
+					<option value="Date/Time" selected>Date/Time</option>
+					<option value="Site/Area">Site/Area</option>
+					<option value="User">User</option>
+					<option value="Address">Address</option>
+					<option value="Custom 4">Custom 4</option>
+					<option value="Event Type">Event Type</option>
+					<option value="Event">Event</option>
+				</select>
+			</div>
+
+			<div class="control-group">
+				<label for="sortDirection">Order</label>
+				<select id="sortDirection">
+					<option value="desc" selected>Newest First</option>
+					<option value="asc">Oldest First</option>
+				</select>
+			</div>
+
+			<div class="control-group search-group">
+				<label for="searchKeyword">Search</label>
+				<div class="search-container">
+					<div class="search-input-row">
+						<input type="text" id="searchKeyword" placeholder="Enter search term" />
+						<button class="search-dropdown-btn" onclick="toggleSearchMenu()">
+							<svg viewBox="0 0 16 16">
+								<path d="M4 6 L8 10 L12 6"></path>
+							</svg>
+						</button>
+						<div class="search-dropdown-menu" id="searchMenu">
+							<div class="search-menu-item selected" onclick="selectSearchColumn('all')">All Columns</div>
+							<!-- Column options will be dynamically generated here -->
+						</div>
+					</div>
+					<div class="search-options-row">
+						<label class="search-option">
+							<input type="checkbox" id="caseInsensitive" checked>
+							Case insensitive
+						</label>
+						<span class="search-column-indicator" id="searchColumnIndicator">All columns</span>
+					</div>
+				</div>
+			</div>
+			
+			<div class="controls-actions">
+				<span id="loadingIndicator" style="display: none; color: #666; font-size: 14px;">Loading...</span>
+				<div class="download-split-btn">
+					<button class="download-btn" onclick="downloadAllData()">Download CSV</button>
+					<button class="download-dropdown-btn" onclick="toggleDownloadMenu()">
+						<svg viewBox="0 0 16 16">
+							<path d="M4 6 L8 10 L12 6"></path>
+						</svg>
+					</button>
+					<div class="download-dropdown-menu" id="downloadMenu">
+						<div class="download-menu-item" onclick="downloadCurrentPage()">This Page Only</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Column Visibility Controls -->
+		<div class="column-controls">
+			<div class="column-controls-header" onclick="toggleColumnControls()">
+				<h3>Show/Hide Columns</h3>
+				<span class="column-controls-toggle">
+					<svg viewBox="0 0 16 16">
+						<path d="M4 6 L8 10 L12 6"></path>
+					</svg>
+				</span>
+			</div>
+			<div class="column-controls-content" id="columnControlsContent">
+				<div style="margin-bottom: 10px;">
+					<button class="btn" onclick="showAllColumns()" style="font-size: 12px; padding: 4px 8px;">Show All</button>
+					<button class="btn" onclick="hideAllColumns()" style="font-size: 12px; padding: 4px 8px;">Hide All</button>
+				</div>
+				<div class="column-toggles" id="columnToggles">
+					<!-- Column checkboxes will be dynamically generated here -->
+				</div>
+			</div>
+		</div>
+
+		<!-- Data Display -->
+		<div class="data-container">
+			<div id="contentArea">
+				<!-- Skeleton loader to prevent CLS -->
+				<div class="table-container">
+					<table class="skeleton-table">
+						<thead>
+							<tr class="skeleton-row skeleton-header">
+								<th style="width: 60px;"><div class="skeleton-cell"></div></th>
+								<th><div class="skeleton-cell"></div></th>
+								<th><div class="skeleton-cell"></div></th>
+								<th><div class="skeleton-cell"></div></th>
+								<th><div class="skeleton-cell"></div></th>
+								<th><div class="skeleton-cell"></div></th>
+								<th><div class="skeleton-cell"></div></th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr class="skeleton-row">
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+							</tr>
+							<tr class="skeleton-row">
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+							</tr>
+							<tr class="skeleton-row">
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+							</tr>
+							<tr class="skeleton-row">
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+							</tr>
+							<tr class="skeleton-row">
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+								<td><div class="skeleton-cell"></div></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="pagination">
+					<div class="pagination-info">
+						<div class="skeleton-cell" style="width: 150px; display: inline-block;"></div>
+					</div>
+					<div class="pagination-controls">
+						<div class="skeleton-cell" style="width: 300px; height: 36px;"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Focus Indicator -->
+		<div id="focusIndicator" class="focus-indicator"></div>
+	</div>
+
+	<script>
+		/**
+		 * Simple Event Log Viewer JavaScript
+		 * 
+		 * Handles AJAX requests to the REST API and displays data in a table.
+		 */
+
+		let currentPage = 1;
+		let currentData = null;
+		let focusedColumn = null;
+		let focusedCell = null;
+		let focusedRow = null;
+		let hiddenColumns = new Set(); // Track which columns are hidden
+		let selectedSearchColumn = 'all'; // Track which column to search in
+
+		/**
+		 * Initialize the application
+		 */
+		document.addEventListener('DOMContentLoaded', function() {
+			loadData();
+			updateSortDirectionText();
+			
+			// Add event listeners for control changes
+			document.getElementById('pageSize').addEventListener('change', function() {
+				currentPage = 1; // Reset to first page when changing size
+				loadData();
+			});
+			
+			document.getElementById('sortField').addEventListener('change', function() {
+				currentPage = 1; // Reset to first page when changing sort
+				updateSortDirectionText();
+				loadData();
+			});
+			
+			document.getElementById('sortDirection').addEventListener('change', function() {
+				currentPage = 1; // Reset to first page when changing sort
+				loadData();
+			});
+			
+			// Add event listener for search input (Enter key)
+			document.getElementById('searchKeyword').addEventListener('keypress', function(event) {
+				if (event.key === 'Enter') {
+					performSearch();
+				}
+			});
+			
+			// Add event listener for case insensitive checkbox
+			document.getElementById('caseInsensitive').addEventListener('change', function() {
+				const searchInput = document.getElementById('searchKeyword');
+				if (searchInput.value.trim() !== '') {
+					performSearch();
+				}
+			});
+		});
+
+		/**
+		 * Update sort direction text based on selected field
+		 */
+		function updateSortDirectionText() {
+			const sortField = document.getElementById('sortField').value;
+			const sortDirection = document.getElementById('sortDirection');
+			
+			if (sortField === 'Date/Time') {
+				sortDirection.innerHTML = `
+					<option value="desc" ${sortDirection.value === 'desc' ? 'selected' : ''}>Newest First</option>
+					<option value="asc" ${sortDirection.value === 'asc' ? 'selected' : ''}>Oldest First</option>
+				`;
+			} else {
+				sortDirection.innerHTML = `
+					<option value="asc" ${sortDirection.value === 'asc' ? 'selected' : ''}>A to Z</option>
+					<option value="desc" ${sortDirection.value === 'desc' ? 'selected' : ''}>Z to A</option>
+				`;
+			}
+		}
+
+		/**
+		 * Perform search when user presses Enter
+		 */
+		function performSearch() {
+			currentPage = 1; // Reset to first page when searching
+			loadData();
+		}
+
+		/**
+		 * Load data from API with sorting and searching
+		 */
+		async function loadData() {
+			try {
+				showLoading(true);
+				
+				const pageSize = document.getElementById('pageSize').value;
+				const sortField = document.getElementById('sortField').value;
+				const sortDirection = document.getElementById('sortDirection').value;
+				const searchKeyword = document.getElementById('searchKeyword').value.trim();
+				const caseInsensitive = document.getElementById('caseInsensitive').checked;
+				
+				let url = `/api/?page=${currentPage}&size=${pageSize}&sort=${encodeURIComponent(sortField)}&direction=${sortDirection}`;
+				
+				// Add search parameters if search keyword is provided
+				if (searchKeyword !== '') {
+					url += `&search=${encodeURIComponent(searchKeyword)}&case_insensitive=${caseInsensitive ? '1' : '0'}&search_column=${encodeURIComponent(selectedSearchColumn)}`;
+				}
+				
+				const response = await fetch(url);
+				const result = await response.json();
+				
+				if (!response.ok) {
+					throw new Error(result.error || 'Failed to load data');
+				}
+				
+				if (result.success) {
+					currentData = result.data;
+					displayData(result.data);
+				} else {
+					throw new Error(result.error || 'API returned error');
+				}
+				
+			} catch (error) {
+				console.error('Error loading data:', error);
+				showError('Failed to load data: ' + error.message);
+			} finally {
+				showLoading(false);
+			}
+		}
+
+		/**
+		 * Display data in table format
+		 */
+		function displayData(data) {
+			const contentArea = document.getElementById('contentArea');
+			
+			if (!data.headers || !data.rows || data.rows.length === 0) {
+				contentArea.innerHTML = '<div class="loading">No data available</div>';
+				return;
+			}
+
+			// Build table HTML
+			let tableHTML = `
+				<div class="table-container">
+					<table>
+						<thead>
+							<tr>
+								<th class="row-selector row-selector-header" title="Click to clear selection" onclick="clearAllFocus()">#</th>
+			`;
+			
+			// Add header columns
+			data.headers.forEach((header, index) => {
+				tableHTML += `<th data-column="${index}" onclick="focusColumn(${index})">${escapeHtml(header)}</th>`;
+			});
+			
+			tableHTML += `
+							</tr>
+						</thead>
+						<tbody>
+			`;
+			
+			// Add data rows
+			data.rows.forEach((row, rowIndex) => {
+				const rowId = `row-${rowIndex}`;
+				tableHTML += `<tr id="${rowId}">`;
+				
+				// Calculate actual row number in dataset (accounting for pagination)
+				const actualRowNumber = data.pagination ? 
+					((data.pagination.page - 1) * data.pagination.size) + rowIndex + 1 : 
+					rowIndex + 1;
+				
+				// Add row selector cell with row number
+				tableHTML += `<td class="row-selector" onclick="focusRow('${rowId}', ${rowIndex})" title="Row ${actualRowNumber}">
+					${actualRowNumber}
+				</td>`;
+				
+				// Add data cells
+				row.data.forEach((cell, colIndex) => {
+					const cellId = `cell-${rowIndex}-${colIndex}`;
+					tableHTML += `<td id="${cellId}" data-column="${colIndex}" data-row="${rowIndex}" onclick="focusCell('${cellId}', ${rowIndex}, ${colIndex})">${escapeHtml(cell)}</td>`;
+				});
+				tableHTML += `</tr>`;
+			});
+			
+			tableHTML += `
+						</tbody>
+					</table>
+				</div>
+			`;
+			
+			// Add pagination
+			if (data.pagination) {
+				tableHTML += buildPagination(data.pagination);
+			}
+			
+			// Smooth transition from skeleton to real data
+			const dataContainer = contentArea.closest('.data-container');
+			dataContainer.style.opacity = '0.7';
+			
+			setTimeout(() => {
+				contentArea.innerHTML = tableHTML;
+				
+				// Generate column toggle controls
+				generateColumnToggles(data.headers);
+				
+				// Generate search column options
+				generateSearchColumnOptions();
+				
+				// Apply current column visibility
+				applyColumnVisibility();
+				
+				// Fade back in
+				dataContainer.style.opacity = '1';
+			}, 150);
+		}
+
+		/**
+		 * Generate column toggle checkboxes
+		 */
+		function generateColumnToggles(headers) {
+			const togglesContainer = document.getElementById('columnToggles');
+			
+			let togglesHTML = '';
+			headers.forEach((header, index) => {
+				const isChecked = !hiddenColumns.has(index);
+				togglesHTML += `
+					<label class="column-toggle">
+						<input type="checkbox" 
+							   ${isChecked ? 'checked' : ''} 
+							   onchange="toggleColumn(${index})"
+							   data-column="${index}">
+						${escapeHtml(header)}
+					</label>
+				`;
+			});
+			
+			togglesContainer.innerHTML = togglesHTML;
+		}
+
+		/**
+		 * Toggle column visibility
+		 */
+		function toggleColumn(columnIndex) {
+			if (hiddenColumns.has(columnIndex)) {
+				hiddenColumns.delete(columnIndex);
+			} else {
+				hiddenColumns.add(columnIndex);
+			}
+			
+			applyColumnVisibility();
+		}
+
+		/**
+		 * Apply column visibility based on hiddenColumns set
+		 */
+		function applyColumnVisibility() {
+			const table = document.querySelector('table');
+			if (!table) return;
+			
+			// Get all th and td elements
+			const headers = table.querySelectorAll('th:not(.row-selector)');
+			const cells = table.querySelectorAll('td:not(.row-selector)');
+			
+			// Apply visibility to headers
+			headers.forEach((header, index) => {
+				if (hiddenColumns.has(index)) {
+					header.classList.add('column-hidden');
+				} else {
+					header.classList.remove('column-hidden');
+				}
+			});
+			
+			// Apply visibility to data cells
+			cells.forEach((cell) => {
+				const columnIndex = parseInt(cell.getAttribute('data-column'));
+				if (!isNaN(columnIndex)) {
+					if (hiddenColumns.has(columnIndex)) {
+						cell.classList.add('column-hidden');
+					} else {
+						cell.classList.remove('column-hidden');
+					}
+				}
+			});
+		}
+
+		/**
+		 * Toggle column controls visibility
+		 */
+		function toggleColumnControls() {
+			const content = document.getElementById('columnControlsContent');
+			const togglePath = document.querySelector('.column-controls-toggle svg path');
+			
+			if (content.classList.contains('expanded')) {
+				content.classList.remove('expanded');
+				// Down caret
+				togglePath.setAttribute('d', 'M4 6 L8 10 L12 6');
+			} else {
+				content.classList.add('expanded');
+				// Up caret
+				togglePath.setAttribute('d', 'M4 10 L8 6 L12 10');
+			}
+		}
+
+		/**
+		 * Toggle search dropdown menu
+		 */
+		function toggleSearchMenu() {
+			const menu = document.getElementById('searchMenu');
+			menu.classList.toggle('show');
+		}
+
+		/**
+		 * Select search column
+		 */
+		function selectSearchColumn(column) {
+			selectedSearchColumn = column;
+			
+			// Update UI indicators
+			const indicator = document.getElementById('searchColumnIndicator');
+			const menuItems = document.querySelectorAll('.search-menu-item');
+			
+			// Remove selected class from all items
+			menuItems.forEach(item => item.classList.remove('selected'));
+			
+			// Add selected class to clicked item and update indicator
+			if (column === 'all') {
+				indicator.textContent = 'All columns';
+				document.querySelector('[onclick="selectSearchColumn(\'all\')"]').classList.add('selected');
+			} else {
+				const headers = currentData ? currentData.headers : [];
+				const columnName = headers[column] || 'Unknown';
+				indicator.textContent = columnName;
+				document.querySelector(`[onclick="selectSearchColumn('${column}')"]`).classList.add('selected');
+			}
+			
+			// Close dropdown
+			const menu = document.getElementById('searchMenu');
+			menu.classList.remove('show');
+			
+			// Re-search if there's a search term
+			const searchInput = document.getElementById('searchKeyword');
+			if (searchInput.value.trim() !== '') {
+				performSearch();
+			}
+		}
+
+		/**
+		 * Generate search column options
+		 */
+		function generateSearchColumnOptions() {
+			if (!currentData || !currentData.headers) return;
+			
+			const menu = document.getElementById('searchMenu');
+			
+			// Build menu HTML
+			let menuHTML = '<div class="search-menu-item selected" onclick="selectSearchColumn(\'all\')">All Columns</div>';
+			
+			currentData.headers.forEach((header, index) => {
+				menuHTML += `<div class="search-menu-item" onclick="selectSearchColumn('${index}')">${escapeHtml(header)}</div>`;
+			});
+			
+			menu.innerHTML = menuHTML;
+		}
+
+		/**
+		 * Toggle download dropdown menu
+		 */
+		function toggleDownloadMenu() {
+			const menu = document.getElementById('downloadMenu');
+			menu.classList.toggle('show');
+		}
+
+		/**
+		 * Download all data as CSV (all pages)
+		 */
+		async function downloadAllData() {
+			// Close dropdown menu
+			const menu = document.getElementById('downloadMenu');
+			menu.classList.remove('show');
+			
+			// Show loading
+			showLoading(true);
+			
+			try {
+				// Get current sort and search settings
+				const sortField = document.getElementById('sortField').value;
+				const sortDirection = document.getElementById('sortDirection').value;
+				const searchKeyword = document.getElementById('searchKeyword').value.trim();
+				const caseInsensitive = document.getElementById('caseInsensitive').checked;
+				
+				// Build URL for fetching all data
+				let url = `/api/?page=1&size=10000&sort=${encodeURIComponent(sortField)}&direction=${encodeURIComponent(sortDirection)}`;
+				
+				// Add search parameters if search keyword is provided
+				if (searchKeyword !== '') {
+					url += `&search=${encodeURIComponent(searchKeyword)}&case_insensitive=${caseInsensitive ? '1' : '0'}&search_column=${encodeURIComponent(selectedSearchColumn)}`;
+				}
+				
+				// Fetch all data by requesting a very large page size
+				const response = await fetch(url);
+				const result = await response.json();
+				
+				if (result.success && result.data) {
+					generateCSVFile(result.data, 'all-data');
+				} else {
+					throw new Error(result.error || 'Failed to fetch all data');
+				}
+			} catch (error) {
+				console.error('Download error:', error);
+				alert('Failed to download data: ' + error.message);
+			} finally {
+				showLoading(false);
+			}
+		}
+
+		/**
+		 * Download current page data as CSV
+		 */
+		function downloadCurrentPage() {
+			// Close dropdown menu
+			const menu = document.getElementById('downloadMenu');
+			menu.classList.remove('show');
+			
+			if (!currentData || !currentData.headers || !currentData.rows) {
+				alert('No data available to download');
+				return;
+			}
+			
+			generateCSVFile(currentData, 'current-page');
+		}
+
+		/**
+		 * Generate and download CSV file
+		 */
+		function generateCSVFile(data, type) {
+			// Filter out hidden columns
+			const visibleHeaders = [];
+			const visibleColumnIndexes = [];
+			
+			data.headers.forEach((header, index) => {
+				if (!hiddenColumns.has(index)) {
+					visibleHeaders.push(header);
+					visibleColumnIndexes.push(index);
+				}
+			});
+			
+			// Build CSV content
+			let csvContent = '';
+			
+			// Add headers
+			csvContent += visibleHeaders.map(header => `"${header.replace(/"/g, '""')}"`).join(',') + '\n';
+			
+			// Add data rows
+			data.rows.forEach(row => {
+				const visibleCells = visibleColumnIndexes.map(index => {
+					const cell = row.data[index] || '';
+					return `"${String(cell).replace(/"/g, '""')}"`;
+				});
+				csvContent += visibleCells.join(',') + '\n';
+			});
+			
+			// Create and trigger download
+			const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+			const link = document.createElement('a');
+			
+			if (link.download !== undefined) {
+				const url = URL.createObjectURL(blob);
+				link.setAttribute('href', url);
+				
+				// Generate filename with current date and filters
+				const now = new Date();
+				const dateStr = now.toISOString().split('T')[0];
+				const sortField = document.getElementById('sortField').value;
+				const sortDirection = document.getElementById('sortDirection').value;
+				
+				let filename;
+				if (type === 'all-data') {
+					filename = `security-events-all_${dateStr}_${sortField.replace(/[^a-zA-Z0-9]/g, '')}_${sortDirection}.csv`;
+				} else {
+					const pageSize = document.getElementById('pageSize').value;
+					const currentPageNum = currentData.pagination ? currentData.pagination.page : 1;
+					filename = `security-events-page${currentPageNum}_${dateStr}_${sortField.replace(/[^a-zA-Z0-9]/g, '')}_${sortDirection}_${pageSize}rows.csv`;
+				}
+				
+				link.setAttribute('download', filename);
+				
+				link.style.visibility = 'hidden';
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+			}
+		}
+
+		/**
+		 * Show all columns
+		 */
+		function showAllColumns() {
+			hiddenColumns.clear();
+			
+			// Update all checkboxes
+			const checkboxes = document.querySelectorAll('#columnToggles input[type="checkbox"]');
+			checkboxes.forEach(checkbox => {
+				checkbox.checked = true;
+			});
+			
+			applyColumnVisibility();
+		}
+
+		/**
+		 * Hide all columns (but prevent hiding all - keep at least one visible)
+		 */
+		function hideAllColumns() {
+			const headers = currentData ? currentData.headers : [];
+			
+			// Hide all except the first column (to prevent completely empty table)
+			for (let i = 1; i < headers.length; i++) {
+				hiddenColumns.add(i);
+			}
+			
+			// Update checkboxes
+			const checkboxes = document.querySelectorAll('#columnToggles input[type="checkbox"]');
+			checkboxes.forEach((checkbox, index) => {
+				checkbox.checked = index === 0; // Only first column stays checked
+			});
+			
+			applyColumnVisibility();
+		}
+
+		/**
+		 * Build pagination controls with page numbers
+		 */
+		function buildPagination(pagination) {
+			const startRecord = ((pagination.page - 1) * pagination.size) + 1;
+			const endRecord = Math.min(pagination.page * pagination.size, pagination.total);
+			
+			// Get current sort info for display
+			const sortField = document.getElementById('sortField').value;
+			const sortDirection = document.getElementById('sortDirection').value;
+			const sortText = sortDirection === 'desc' ? 
+				(sortField === 'Date/Time' ? 'newest first' : 'Z to A') : 
+				(sortField === 'Date/Time' ? 'oldest first' : 'A to Z');
+			
+			// Build page number buttons
+			const pageButtons = buildPageButtons(pagination.page, pagination.totalPages);
+			
+			return `
+				<div class="pagination">
+					<div class="pagination-info">
+						Showing ${startRecord}-${endRecord} of ${pagination.total} records
+						(Page ${pagination.page} of ${pagination.totalPages})
+						<br><small style="color: #7f8c8d;">Sorted by ${sortField} (${sortText})</small>
+					</div>
+					<div class="pagination-controls">
+						<button class="btn" ${!pagination.hasPrev ? 'disabled' : ''} 
+								onclick="changePage(${pagination.page - 1})"
+								${!pagination.hasPrev ? 'style="opacity: 0.5; cursor: not-allowed;"' : ''}>
+							Previous
+						</button>
+						${pageButtons}
+						<button class="btn" ${!pagination.hasNext ? 'disabled' : ''} 
+								onclick="changePage(${pagination.page + 1})"
+								${!pagination.hasNext ? 'style="opacity: 0.5; cursor: not-allowed;"' : ''}>
+							Next
+						</button>
+					</div>
+				</div>
+			`;
+		}
+
+		/**
+		 * Build page number buttons with ellipsis for large page counts
+		 */
+		function buildPageButtons(currentPage, totalPages) {
+			let buttons = '';
+			
+			// If there are 5 or fewer pages, show all pages
+			if (totalPages <= 5) {
+				for (let i = 1; i <= totalPages; i++) {
+					buttons += buildPageButton(i, currentPage);
+				}
+			} else {
+				// For more than 5 pages, smart ellipsis placement
+				
+				// Always show first page
+				buttons += buildPageButton(1, currentPage);
+				
+				// Determine what pages to show around current
+				let start, end;
+				let needsEllipsis = false;
+				
+				if (currentPage <= 4) {
+					// Near beginning: [1] [2] [3] [4] [5] [...] [last]
+					start = 2;
+					end = 5;
+					needsEllipsis = true;
+				} else if (currentPage >= totalPages - 3) {
+					// Near end: [1] [...] [totalPages-4] [totalPages-3] [totalPages-2] [totalPages-1] [totalPages]
+					start = totalPages - 4;
+					end = totalPages - 1;
+					needsEllipsis = true;
+				} else {
+					// In middle: [1] [...] [current-1] [current] [current+1] [...] [totalPages]
+					start = currentPage - 1;
+					end = currentPage + 1;
+					needsEllipsis = true;
+				}
+				
+				// Add ellipsis only if there's a gap after page 1
+				if (needsEllipsis && start > 2) {
+					buttons += '<span class="page-ellipsis">...</span>';
+				}
+				
+				// Add the middle pages
+				for (let i = start; i <= end; i++) {
+					if (i > 1 && i < totalPages) { // Don't duplicate first/last
+						buttons += buildPageButton(i, currentPage);
+					}
+				}
+				
+				// Add ellipsis only if there's a gap before last page
+				if (needsEllipsis && end < totalPages - 1) {
+					buttons += '<span class="page-ellipsis">...</span>';
+				}
+				
+				// Always show last page (if not page 1)
+				if (totalPages > 1) {
+					buttons += buildPageButton(totalPages, currentPage);
+				}
+			}
+			
+			return buttons;
+		}
+
+		/**
+		 * Build individual page button
+		 */
+		function buildPageButton(pageNum, currentPage) {
+			const isCurrentPage = pageNum === currentPage;
+			const className = isCurrentPage ? 'page-btn current' : 'page-btn';
+			
+			return `
+				<button class="${className}" 
+						onclick="changePage(${pageNum})"
+						${isCurrentPage ? 'disabled' : ''}>
+					${pageNum}
+				</button>
+			`;
+		}
+
+		/**
+		 * Change page and reload data
+		 */
+		function changePage(newPage) {
+			if (currentData && currentData.pagination) {
+				const pagination = currentData.pagination;
+				
+				if (newPage >= 1 && newPage <= pagination.totalPages) {
+					currentPage = newPage;
+					loadData();
+				}
+			}
+		}
+
+		/**
+		 * Show/hide loading indicator
+		 */
+		function showLoading(show) {
+			const indicator = document.getElementById('loadingIndicator');
+			indicator.style.display = show ? 'inline' : 'none';
+		}
+
+		/**
+		 * Show error message
+		 */
+		function showError(message) {
+			const contentArea = document.getElementById('contentArea');
+			contentArea.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
+		}
+
+		/**
+		 * Escape HTML to prevent XSS
+		 */
+		function escapeHtml(text) {
+			const div = document.createElement('div');
+			div.textContent = text;
+			return div.innerHTML;
+		}
+
+		/**
+		 * Focus a column by index
+		 */
+		function focusColumn(columnIndex) {
+			// Clear any existing focus
+			clearAllFocus();
+			
+			// Set focused column
+			focusedColumn = columnIndex;
+			focusedCell = null;
+			focusedRow = null;
+			
+			// Get current headers to show column name
+			const headers = currentData ? currentData.headers : [];
+			const columnName = headers[columnIndex] || `Column ${columnIndex + 1}`;
+			
+			// Apply focus styles
+			const table = document.querySelector('table');
+			if (table) {
+				// Add focused class to the target column
+				const headerCells = table.querySelectorAll(`th[data-column="${columnIndex}"]`);
+				const dataCells = table.querySelectorAll(`td[data-column="${columnIndex}"]`);
+				
+				headerCells.forEach(cell => cell.classList.add('column-focused'));
+				dataCells.forEach(cell => cell.classList.add('column-focused'));
+				
+				// Add dimmed class to other columns (excluding row selector)
+				const allHeaders = table.querySelectorAll('th:not([data-column="' + columnIndex + '"]):not(.row-selector)');
+				const allCells = table.querySelectorAll('td:not([data-column="' + columnIndex + '"]):not(.row-selector)');
+				
+				allHeaders.forEach(cell => cell.classList.add('column-dimmed'));
+				allCells.forEach(cell => cell.classList.add('column-dimmed'));
+				
+				// Show focus indicator
+				showFocusIndicator(`Column: ${columnName}`);
+			}
+		}
+
+		/**
+		 * Focus a specific cell
+		 */
+		function focusCell(cellId, rowIndex, columnIndex) {
+			// Clear any existing focus
+			clearAllFocus();
+			
+			// Set focused cell
+			focusedCell = cellId;
+			focusedColumn = null;
+			focusedRow = null;
+			
+			// Get cell content and column name for indicator
+			const cell = document.getElementById(cellId);
+			const headers = currentData ? currentData.headers : [];
+			const columnName = headers[columnIndex] || `Column ${columnIndex + 1}`;
+			const cellContent = cell ? cell.textContent.trim() : '';
+			const truncatedContent = cellContent.length > 30 ? cellContent.substring(0, 30) + '...' : cellContent;
+			
+			// Apply focus styles
+			const table = document.querySelector('table');
+			if (table) {
+				// Add focused class to the target cell
+				cell.classList.add('cell-focused');
+				
+				// Add dimmed class to all other cells (excluding row selectors)
+				const allCells = table.querySelectorAll('td:not(#' + cellId + '):not(.row-selector)');
+				allCells.forEach(otherCell => otherCell.classList.add('cell-dimmed'));
+				
+				// Show focus indicator
+				showFocusIndicator(`${columnName}: ${truncatedContent}`);
+			}
+		}
+
+		/**
+		 * Focus an entire row
+		 */
+		function focusRow(rowId, rowIndex) {
+			// Clear any existing focus
+			clearAllFocus();
+			
+			// Set focused row
+			focusedRow = rowId;
+			focusedColumn = null;
+			focusedCell = null;
+			
+			// Apply focus styles
+			const table = document.querySelector('table');
+			if (table) {
+				// Add focused class to the target row
+				const targetRow = document.getElementById(rowId);
+				if (targetRow) {
+					targetRow.classList.add('row-focused');
+				}
+				
+				// Add dimmed class to all other rows
+				const allRows = table.querySelectorAll('tbody tr:not(#' + rowId + ')');
+				allRows.forEach(otherRow => otherRow.classList.add('row-dimmed'));
+				
+				// Calculate actual row number for display
+				const pagination = currentData ? currentData.pagination : null;
+				const actualRowNumber = pagination ? 
+					((pagination.page - 1) * pagination.size) + rowIndex + 1 : 
+					rowIndex + 1;
+				
+				// Show focus indicator
+				showFocusIndicator(`Row ${actualRowNumber} selected`);
+			}
+		}
+
+		/**
+		 * Clear all focus states
+		 */
+		function clearAllFocus() {
+			// Remove all focus classes
+			const table = document.querySelector('table');
+			if (table) {
+				const allElements = table.querySelectorAll('th, td, tr');
+				allElements.forEach(element => {
+					element.classList.remove('column-focused', 'column-dimmed', 'cell-focused', 'cell-dimmed', 'row-focused', 'row-dimmed');
+				});
+			}
+			
+			// Clear focus variables
+			focusedColumn = null;
+			focusedCell = null;
+			focusedRow = null;
+			
+			// Hide focus indicator
+			hideFocusIndicator();
+		}
+
+		/**
+		 * Show focus indicator with message
+		 */
+		function showFocusIndicator(message) {
+			const indicator = document.getElementById('focusIndicator');
+			if (indicator) {
+				indicator.textContent = message + ' (click elsewhere to clear)';
+				indicator.style.display = 'block';
+			}
+		}
+
+		/**
+		 * Hide focus indicator
+		 */
+		function hideFocusIndicator() {
+			const indicator = document.getElementById('focusIndicator');
+			if (indicator) {
+				indicator.style.display = 'none';
+			}
+		}
+
+		/**
+		 * Handle clicks outside the table to clear focus and close dropdowns
+		 */
+		document.addEventListener('click', function(event) {
+			// Check if click was outside the table
+			const table = document.querySelector('table');
+			const focusIndicator = document.getElementById('focusIndicator');
+			
+			if (table && !table.contains(event.target) && event.target !== focusIndicator) {
+				clearAllFocus();
+			}
+			
+			// Check if click was outside the download dropdown
+			const downloadSplitBtn = document.querySelector('.download-split-btn');
+			const downloadMenu = document.getElementById('downloadMenu');
+			
+			if (downloadSplitBtn && !downloadSplitBtn.contains(event.target)) {
+				downloadMenu.classList.remove('show');
+			}
+			
+			// Check if click was outside the search dropdown
+			const searchInputRow = document.querySelector('.search-input-row');
+			const searchMenu = document.getElementById('searchMenu');
+			
+			if (searchInputRow && !searchInputRow.contains(event.target)) {
+				searchMenu.classList.remove('show');
+			}
+		});
+	</script>
+</body>
+</html>
